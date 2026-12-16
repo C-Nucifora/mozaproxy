@@ -113,7 +113,7 @@ def game_environment(enabled, environment=None, timeout=DEFAULT_TIMEOUT_MS):
     preload = [part for part in env.get('LD_PRELOAD', '').replace(':', ' ').split() if part not in own]
     if enabled:
         timeout = timeout_ms(timeout)
-        if env.get('PROTON_ENABLE_HIDRAW'):
+        if env.get('PROTON_ENABLE_HIDRAW', '').strip().lower() not in ('', '0', 'false'):
             raise ValueError('Menu force protection requires evdev; this launch enables HIDRAW')
         library = library_path()
         if not library.is_file():

@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import uuid
 
 from .game_mappings import default_mapping, validate_mapping, write_mapping_document
-from .protection import ProtectionStore, launcher_options, timeout_ms
+from .protection import ProtectionStore, game_helper_command, launcher_options, timeout_ms
 from .game_setup import GameSetupStore, GameSession
 from .telemetry import TelemetryMonitor
 from .lighting_service import LightingStore
@@ -29,7 +29,7 @@ GAME_IDS = {'fh5', 'jdm', 'fs22', 'fs25', 'ac', 'acc', 'lmu', 'heat', 'beamng', 
 
 
 def games(data_dir=None):
-    isolation = shlex.join([sys.executable, str(ROOT / 'tools/run-game.py'), '--']) + ' %command%'
+    isolation = shlex.join([*game_helper_command('run-game.py'), '--']) + ' %command%'
     jdm = shlex.join([
         'DISABLE_LSFGVK=1', 'PROTON_LOG=1', 'WINEDEBUG=-all',
         'PROTON_ENABLE_HIDRAW=0x346e/0x0000',

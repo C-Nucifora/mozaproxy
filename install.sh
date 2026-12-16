@@ -100,8 +100,19 @@ def desktop_argument(value):
         value = value.replace(character, '\\' + character)
     return desktop_string('"' + value + '"')
 
-command = f'exec {shlex.quote(str(root / ".venv/bin/python"))} {shlex.quote(str(root / "tools/open-mozaproxy.py"))} "$@"'
-install_file(launcher, '#!/bin/sh\n' + command + '\n', 0o755)
+def launcher_script(name):
+    command = shlex.join([str(root / '.venv/bin/python'), str(root / 'tools' / name)])
+    return f'#!/bin/sh\nexec {command} "$@"\n'
+
+install_file(launcher, launcher_script('open-mozaproxy.py'), 0o755)
+
+# Older Steam setups use this two-line wrapper. Leave custom commands alone.
+game_launcher = launcher.with_name('mozaproxy-game')
+if game_launcher.is_file() and not game_launcher.is_symlink():
+    old_game = rb'#!/usr/bin/env bash\nexec (/\S+)/\.venv/bin/python \1/tools/run-game\.py "\$@"\n?'
+    if re.fullmatch(old_game, game_launcher.read_bytes()):
+        install_file(game_launcher, launcher_script('run-game.py'), 0o755)
+
 desktop = '\n'.join([
     '[Desktop Entry]',
     'Type=Application',

@@ -31,6 +31,16 @@ def library_path():
     return Path.home() / '.local/lib/mozaproxy/menu_force_guard.so'
 
 
+def game_helper_command(script):
+    # Steam launch options copied from a development build should survive its removal.
+    root = Path.home() / '.local/lib/mozaproxy/app'
+    python = root / '.venv/bin/python'
+    helper = root / 'tools' / script
+    if os.access(python, os.X_OK) and helper.is_file():
+        return [str(python), str(helper)]
+    return [sys.executable, str(Path(__file__).resolve().parents[1] / 'tools' / script)]
+
+
 def launcher_options(directory=None):
     installed = Path.home() / '.local/bin/mozaproxy'
     if shutil.which('mozaproxy'):
@@ -38,7 +48,7 @@ def launcher_options(directory=None):
     elif installed.is_file() and os.access(installed, os.X_OK):
         command = [str(installed)]
     else:
-        command = [sys.executable, str(Path(__file__).resolve().parents[1] / 'tools/open-mozaproxy.py')]
+        command = game_helper_command('open-mozaproxy.py')
     default = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'mozaproxy'
     if directory is not None and Path(directory).resolve() != default.resolve():
         command.extend(['--data-dir', str(Path(directory).resolve())])

@@ -18,21 +18,20 @@ or Proton version. See the [compatibility matrix](docs/compatibility.md).
 ```
 
 You can also open **Mozaproxy** from your desktop application menu. The installer
-creates the virtual environment, installs PySide6, and adds the launcher and
-desktop entry for your user. Keep this checkout in place, or rerun the installer
-after moving it. No browser or local HTTP server is needed.
+copies the app and creates its virtual environment in
+`~/.local/lib/mozaproxy/app`. You can move or delete the checkout after
+installation. Rerun `./install.sh` from an updated checkout to upgrade.
+
+If Steam launch options still reference the checkout, replace those paths
+with the ones shown in Games. The installer leaves Steam settings alone.
 
 The app follows your native Qt colour scheme, fonts and icons, including live
 palette updates through qt6ct. See [desktop themes](docs/desktop-themes.md) if
 your distribution's Qt theme plugin and the bundled PySide6 use different versions.
 
-To launch directly from the checkout:
-
-```bash
-./.venv/bin/python -m mozaproxy.desktop
-# The helper also selects this checkout's virtual environment:
-python3 tools/open-desktop.py
-```
+To try local changes, run `python3 tools/open-desktop.py` in the checkout.
+It uses the checkout's `.venv` when available and falls back to the installed
+environment.
 
 The app monitors inputs without grabbing the wheel.
 Connect settings explicitly to read the base, effects, equalizer, curves, pedals,
@@ -54,9 +53,9 @@ calibration, RGB controls and optional [telemetry lighting](docs/telemetry.md) f
 remains pending. Firmware flashing and independent USB accessory configuration
 are not implemented; this is not full Boxflat parity.
 
-The earlier web interface remains available for development with
-`./.venv/bin/python -m mozaproxy.web`, then `http://127.0.0.1:8765`.
-It is optional. Its `--port` option changes the localhost port, and changes
+For the optional web interface, [set up the checkout](#run-from-source),
+run `./.venv/bin/python -m mozaproxy.web`, then open `http://127.0.0.1:8765`.
+Its `--port` option changes the localhost port, and changes
 require a same-origin session token. Close its settings connection before
 connecting from the desktop app.
 
@@ -77,14 +76,14 @@ validation of effect families beyond constant force is still pending.
 
 ## Run from source
 
-Requires Linux and Python 3.10+. The installer supplies PySide6, python-evdev,
-and pyserial in the checkout's virtual environment. Wheel monitoring needs
-access to the wheel's evdev node. The relay also needs a working kernel FFB
-driver and read/write access to `/dev/uinput`. Settings use the base's serial
-device and require access to that device.
+Requires Linux and Python 3.10+. Create a separate virtual environment in the
+checkout for development. Wheel monitoring needs access to the wheel's evdev
+node. The relay also needs a working kernel FFB driver and read/write access to
+`/dev/uinput`. Settings require access to the base's serial device.
 
 ```bash
-./install.sh
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
 ./.venv/bin/python mozaproxy.py --diagnose --profile compact
 ./.venv/bin/python mozaproxy.py --profile compact -v
 ```
@@ -132,16 +131,20 @@ on normal completion or interruption. Event numbers can change after reconnect.
 
 ## Installation and physical-device visibility
 
-`./install.sh` creates a local venv, `~/.local/bin/mozaproxy`, and
+`./install.sh` creates `~/.local/bin/mozaproxy` and
 `~/.local/share/applications/mozaproxy.desktop`, respecting `XDG_DATA_HOME` for
-the desktop entry. It backs up launcher files before replacing changed content.
+the desktop entry. It backs up changed launchers, desktop entries and user units.
 If `~/.local/bin` is on your `PATH`, you can launch with `mozaproxy`.
 
-`--service` also installs a user systemd unit for the optional relay, backing up
-a previous unit; it does not enable or start it. `--permissions` uses
-sudo to install active-seat access rules for uinput and the MOZA base's raw-HID
-interface (`346e:0000`). The latter preserves direct-HID game access after a
-power cycle or reconnect. Other hardware permissions depend on the driver setup.
+The installer adds a user service for lighting. Use `--service` for the relay
+and `--game-service` for game detection. Rerunning the installer updates
+previously generated units. Your settings and the list of enabled services
+stay the same. Running services pick up the changes the next time they start.
+
+`--permissions` uses sudo to install active-seat access rules for uinput and
+the MOZA base's raw-HID interface (`346e:0000`). The latter preserves direct-HID
+game access after a power cycle or reconnect. Other hardware permissions depend
+on the driver setup.
 
 The default local installation **does not hide the physical wheel globally**. An evdev grab blocks
 other evdev readers but does not stop every game from enumerating the device.
@@ -157,7 +160,8 @@ An experimental per-game isolation helper is available for validation:
 
 ```bash
 # Start the relay separately, then wrap the game's command:
-./.venv/bin/python tools/run-game.py -- GAME_COMMAND ARGUMENTS
+app="$HOME/.local/lib/mozaproxy/app"
+"$app/.venv/bin/python" "$app/tools/run-game.py" -- GAME_COMMAND ARGUMENTS
 ```
 
 This requires `bubblewrap`. It masks the physical R25's evdev, legacy joystick,

@@ -5,9 +5,8 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-# install.sh --service replaces @CHECKOUT@ with the quoted checkout path.
 # Start manually while validating games; the native profile preserves inputs.
-ExecStart="@CHECKOUT@/.venv/bin/python" "@CHECKOUT@/mozaproxy.py" --profile native
+ExecStart="@PYTHON@" "@SCRIPT@" --profile native
 Restart=on-failure
 RestartSec=2
 

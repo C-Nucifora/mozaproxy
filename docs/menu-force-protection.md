@@ -75,6 +75,7 @@ the service retains its fixed virtual-wheel identity.
 The command-line relay follows the saved preference, with explicit overrides:
 
 ```sh
+cd "$HOME/.local/lib/mozaproxy/app"
 .venv/bin/python -m mozaproxy --menu-force-protection --menu-force-timeout-ms 100
 .venv/bin/python -m mozaproxy --no-menu-force-protection
 ```

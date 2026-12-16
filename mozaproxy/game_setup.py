@@ -6,6 +6,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import threading
@@ -155,6 +156,23 @@ def preflight(game_id, protection=False):
     return items
 
 
+def _cmdline_executables(command):
+    """Wine may put the executable and its arguments in one cmdline field."""
+    names = set()
+    for raw in command.split(b'\0'):
+        arg = raw.decode('utf-8', 'replace').strip().casefold()
+        if not arg or arg.startswith('-'):
+            continue
+        if arg.startswith('"'):
+            path, quote, tail = arg[1:].partition('"')
+            if not quote or (tail and not tail[0].isspace()):
+                continue
+        else:
+            path = re.split(r'(?<=\.exe)\s', arg, maxsplit=1)[0]
+        names.add(path.replace('\\', '/').rsplit('/', 1)[-1])
+    return names
+
+
 def running_games(proc_root=Path('/proc')):
     found = {}
     for entry in proc_root.iterdir():
@@ -179,8 +197,7 @@ def running_games(proc_root=Path('/proc')):
                 command = stream.read(32769)
             if len(command) > 32768:
                 continue
-            names = {arg.decode('utf-8', 'replace').replace('\\', '/').rsplit('/', 1)[-1].casefold()
-                     for arg in command.split(b'\0')}
+            names = _cmdline_executables(command)
             if not names & GAMES[game][1]:
                 continue
             stat = (entry/'stat').read_text()[:4096]

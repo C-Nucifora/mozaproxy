@@ -128,7 +128,7 @@ class LightingWatcher:
         self.policy = None
         self.helper = None
         self.lease = None
-        self.deadline = 0
+        self.retry_until = 0
         self.retry_at = 0
         self.failed = False
         self.output = False
@@ -200,7 +200,7 @@ class LightingWatcher:
                         raise
                 self.policy = settings
                 self.failed, self.error = False, None
-                self.deadline, self.retry_at = time.monotonic() + 180, 0
+                self.retry_until, self.retry_at = time.monotonic() + 180, 0
             self.launch = launch
             if not settings['enabled']:
                 self.message = 'Managed lighting is disabled'
@@ -219,15 +219,17 @@ class LightingWatcher:
                     self.message = 'Lighting active' if not state.get('stale') else 'Waiting for fresh LMU telemetry'
                 else:
                     now = time.monotonic()
-                    if now > self.deadline:
-                        raise ValueError('No valid LMU telemetry within 180 seconds; enter a session and retry')
                     if not state.get('running'):
                         self.monitor.start(source='lmu', output=False)
                     if self.helper is not None and self.helper.poll() is not None:
                         self._stop_helper()
                         self.retry_at = now + 5
-                    if self.helper is None and now >= self.retry_at:
-                        self._launch_helper()
+                    # A running reader can wait through long menus and track loads.
+                    if self.helper is None:
+                        if now > self.retry_until:
+                            raise ValueError('LMU telemetry helper exited and the 180-second retry window expired')
+                        if now >= self.retry_at:
+                            self._launch_helper()
                     state = self.monitor.status()
                     self.message = 'Waiting for valid LMU telemetry before connecting the wheel'
                     if self.helper is not None and state.get('sample') and not state.get('stale'):

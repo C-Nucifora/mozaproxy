@@ -59,9 +59,11 @@ sessions are skipped. It requires `protontricks-launch` on the user service's PA
 and the current LMU helper at
 `~/.local/lib/mozaproxy/telemetry/mozaproxy-shared-memory.exe`. Build it against the
 installed game's SDK, then copy the executable there. The watcher starts the
-reader in LMU's Proton context and waits up to three minutes for valid telemetry
-before taking the exclusive wheel settings connection. Enter a driving session
-within that window. If another app owns the serial connection or UDP port, status
+reader in LMU's Proton context. If the reader exits during startup, the watcher
+retries for up to three minutes. A running reader waits through menus and track
+loads until LMU sends valid telemetry or the game exits. The watcher opens the
+wheel settings connection only after it receives fresh telemetry.
+If another app owns the serial connection or UDP port, status
 reports the conflict. Close that connection, then toggle lighting off and on to
 retry. The watcher never applies profiles or force-feedback settings.
 
